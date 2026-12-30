@@ -19,8 +19,4 @@ public class Order {
     public double deliveryLon;
 
     public List<OrderItem> items;
-
-//    public int productId;
-//    public int quantity;
-//    public double total;
 }

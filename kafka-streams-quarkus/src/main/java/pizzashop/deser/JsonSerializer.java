@@ -4,8 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.kafka.common.errors.SerializationException;
 import org.apache.kafka.common.serialization.Serializer;
 
-import java.util.Map;
-
 public class JsonSerializer<T> implements Serializer<T> {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -21,15 +19,4 @@ public class JsonSerializer<T> implements Serializer<T> {
             throw new SerializationException("Error serializing JSON message", e);
         }
     }
-
-    @Override
-    public void configure(Map<String, ?> configs, boolean isKey) {
-
-    }
-
-    @Override
-    public void close() {
-
-    }
-
 }
