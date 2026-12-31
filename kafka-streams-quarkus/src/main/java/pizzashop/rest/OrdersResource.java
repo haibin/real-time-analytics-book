@@ -6,15 +6,20 @@ import org.apache.pinot.client.ResultSet;
 import org.apache.pinot.client.ResultSetGroup;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
-import pizzashop.models.OrdersSummary;
-import pizzashop.models.TimePeriod;
+import pizzashop.models.*;
 import pizzashop.streams.OrdersQueries;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
 import javax.ws.rs.GET;
 import javax.ws.rs.Path;
+import javax.ws.rs.PathParam;
 import javax.ws.rs.core.Response;
+
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.jooq.impl.DSL.*;
 
@@ -43,6 +48,7 @@ public class OrdersResource {
     @GET
     @Path("/overview2")
     public Response overview2() {
+        // Pinot SQL is close to PostgreSQL syntax
         String query = DSL.using(SQLDialect.POSTGRES)
                 .select(
                         count()
@@ -76,6 +82,42 @@ public class OrdersResource {
         return Response.ok(ordersSummary).build();
     }
 
+    
+    @GET
+    @Path("/ordersPerMinute")
+    public Response ordersPerMinute() {
+        // Pinot SQL is close to PostgreSQL syntax
+        String query = DSL.using(SQLDialect.POSTGRES)
+                .select(
+                        field("ToDateTime(DATETRUNC('MINUTE', ts), 'yyyy-MM-dd HH:mm:ss')")
+                                .as("dateMin"),
+                        count(field("*")),
+                        sum(field("price").coerce(Long.class))
+                )
+                .from("orders")
+                .groupBy(field("dateMin"))
+                .orderBy(field("dateMin"))
+                .$where(field("dateMin").greaterThan(field("ago('PT1H')")))
+                .$limit(DSL.inline(60))
+                .getSQL();
+
+        ResultSet summaryResults = runQuery(connection, query);
+
+        int rowCount = summaryResults.getRowCount();
+
+        List<SummaryRow> rows = new ArrayList<>();
+        for (int index = 0; index < rowCount; index++) {
+            rows.add(new SummaryRow(
+                    summaryResults.getString(index, 0),
+                    summaryResults.getLong(index, 1),
+                    summaryResults.getDouble(index, 2)
+            ));
+        }
+
+        return Response.ok(rows).build();
+    }
+
+    
     private static ResultSet runQuery(Connection connection, String query) {
         ResultSetGroup resultSetGroup = connection.execute(query);
         return resultSetGroup.getResultSet(0);
