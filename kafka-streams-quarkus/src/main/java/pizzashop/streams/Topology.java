@@ -18,26 +18,32 @@ import java.time.Duration;
 public class Topology {
     @Produces
     public org.apache.kafka.streams.Topology buildTopology() {
-        final Serde<Order> orderSerde = Serdes.serdeFrom(new JsonSerializer<>(),
-            new JsonDeserializer<>(Order.class));
+        final Serde<Order> orderSerde = Serdes.serdeFrom(
+            new JsonSerializer<>(),
+            new JsonDeserializer<>(Order.class)
+        );
 
         // Create a stream over the `orders` topic
         StreamsBuilder builder = new StreamsBuilder();
-        KStream<String, Order> orders = builder.stream("orders",
-            Consumed.with(Serdes.String(), orderSerde));
+        KStream<String, Order> orders = builder.stream(
+            "orders",
+            Consumed.with(Serdes.String(), orderSerde)
+        );
 
         // Defining the window size of our state store
         Duration windowSize = Duration.ofSeconds(60);
         Duration advanceSize = Duration.ofSeconds(1);
         Duration gracePeriod = Duration.ofSeconds(60);
-        TimeWindows timeWindow = TimeWindows.ofSizeAndGrace(
-            windowSize, gracePeriod).advanceBy(advanceSize);
+        TimeWindows timeWindow = TimeWindows
+            .ofSizeAndGrace(windowSize, gracePeriod)
+            .advanceBy(advanceSize);
 
         // Create an OrdersCountStore that keeps track of the
         // number of orders over the last two minutes
         orders.groupBy(
                 (key, value) -> "count",
-                Grouped.with(Serdes.String(), orderSerde))
+                Grouped.with(Serdes.String(), orderSerde)
+            )
             .windowedBy(timeWindow)
             .count(Materialized.as("OrdersCountStore")
             );
