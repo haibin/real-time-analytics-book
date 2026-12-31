@@ -66,6 +66,18 @@ services:
       mysql: {condition: service_healthy}
     networks:
       - rta
+  debezium_deploy:
+    image: debezium/connect:1.8
+    platform: linux/amd64
+    depends_on:
+      debezium: {condition: service_healthy}
+    environment:
+      KAFKA_ADDR: kafka:9092
+    volumes:
+      - ./debezium/register_mysql.sh:/register_mysql.sh
+    entrypoint: [bash, -c, /register_mysql.sh]
+    networks:
+      - rta
   orders-service:
     build: orders-service
     restart: unless-stopped
