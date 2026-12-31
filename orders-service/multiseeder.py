@@ -32,24 +32,6 @@ try:
         password=mysqlPass,
     ) as connection:
         with connection.cursor() as cursor:
-            print("Getting products for the products topic")
-            cursor.execute("SELECT id, name, description, category, price, image FROM pizzashop.products")
-            products = [{
-                "id": str(row[0]),
-                "name": row[1],
-                "description": row[2],
-                "category": row[3],
-                "price": row[4],
-                "image": row[5]
-                }
-                for row in cursor
-            ]
-
-            for product in products:
-                print(product["id"])
-                producer.send('products', product, product["id"].encode("UTF-8"))
-            producer.flush()
-
             cursor.execute("SELECT id,lat,lon FROM pizzashop.users")
             users = {row[0]: (row[1], row[2]) for row in cursor}
             user_ids = list(users.keys())
